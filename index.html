@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks every network request except this site's own script and style files. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Create a QR code that identifies you when you send a remittance.">
+<title>My QR for remittance</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="entry">
+    <h1>Create your My QR code</h1>
+    <p class="lead">Put your identity details in one QR code, so a remittance can be matched to you and not to someone with the same name.</p>
+
+    <form id="form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="name">Name</label>
+        <p class="hint" id="name-hint">As printed in your passport</p>
+        <input id="name" name="name" type="text" maxlength="80" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="name-hint name-error">
+        <p class="error" id="name-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="father">Father's name</label>
+        <input id="father" name="father" type="text" maxlength="80" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="father-error">
+        <p class="error" id="father-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="passport">Passport number</label>
+        <input id="passport" name="passport" type="text" maxlength="20" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="passport-error">
+        <p class="error" id="passport-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="owic">OWIC number</label>
+        <p class="hint" id="owic-hint">The number on your Overseas Worker ID Card</p>
+        <input id="owic" name="owic" type="text" maxlength="30" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="owic-hint owic-error">
+        <p class="error" id="owic-error" hidden></p>
+      </div>
+      <button type="submit" class="primary">Create My QR code</button>
+    </form>
+    <p class="note">Your details stay on this device. This page does not send or save them.</p>
+    <noscript><p class="error">This page needs JavaScript turned on to create the QR code.</p></noscript>
+  </section>
+
+  <section id="result" hidden>
+    <h1 id="result-title" tabindex="-1">Your My QR code</h1>
+    <img id="qr" alt="QR code containing the details listed below">
+    <a id="download" class="primary" download="my-qr.png">Save QR code image</a>
+    <h2>Check your details</h2>
+    <dl id="details"></dl>
+    <div class="actions">
+      <button type="button" id="edit">Change details</button>
+      <button type="button" id="clear">Clear and start again</button>
+    </div>
+    <p class="note">Anyone who scans this code can read these details. Show it only to the bank or remittance service you are using.</p>
+  </section>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

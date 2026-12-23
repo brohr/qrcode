@@ -1,0 +1,76 @@
+:root {
+  color-scheme: light;
+  --ink: #20242b;
+  --muted: #59616d;
+  --line: #858d99;
+  --rule: #dce0e6;
+  --page: #f1f3f6;
+  --accent: #7a1f2e;
+  --accent-dark: #5e1522;
+  --error: #b3261e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Myanmar", "Myanmar Text", sans-serif;
+}
+main {
+  max-width: 30rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  background: #fff;
+}
+@media (min-width: 36rem) {
+  main { min-height: 0; margin: 3rem auto; padding: 2.5rem; border-radius: 12px; }
+}
+h1 { margin: 0 0 .5rem; font-size: 1.625rem; line-height: 1.25; text-wrap: balance; }
+h1:focus { outline: none; }
+h2 { margin: 2rem 0 .25rem; font-size: 1.0625rem; }
+p { margin: 0; }
+.lead { margin-bottom: 1.75rem; color: var(--muted); }
+.field { margin-bottom: 1.25rem; }
+label { display: block; font-weight: 600; }
+.hint { color: var(--muted); font-size: .875rem; }
+input {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: .375rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+input[aria-invalid="true"] { border: 2px solid var(--error); }
+.error { margin-top: .375rem; color: var(--error); font-size: .9375rem; }
+:is(input, button, a):focus-visible { outline: 3px solid #2f6fde; outline-offset: 2px; }
+button, .primary {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: .6875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover { background: var(--page); }
+.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+.primary:hover { background: var(--accent-dark); }
+.note { margin-top: 1.25rem; color: var(--muted); font-size: .875rem; }
+#qr { display: block; width: 100%; max-width: 22rem; margin: 0 auto 1rem; image-rendering: pixelated; }
+dl { margin: 0 0 1.5rem; }
+dl div { padding: .625rem 0; border-bottom: 1px solid var(--rule); }
+dt { color: var(--muted); font-size: .875rem; }
+dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.actions { display: grid; gap: .75rem; }
