@@ -21,6 +21,10 @@ OWIC number: 000000
 To read a line, split it at the first `: `. The text is not encrypted or signed: anyone who
 scans the code can read it, and a code alone does not prove who someone is.
 
+## Demo of the signed remittance ID
+
+`demo/` is a separate clickable demo with made-up people. See [demo/README.md](demo/README.md).
+
 ## Privacy
 
 Details are handled only in the browser. Nothing is sent, stored or logged, and the page's
@@ -31,3 +35,6 @@ real personal details to it.
 
 `vendor/qrcode.js` is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
 by Kazuhiko Arase, MIT License.
+
+`vendor/jsQR.js` is [jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache License 2.0
+(`vendor/jsQR-LICENSE.txt`). Only the demo uses it.
