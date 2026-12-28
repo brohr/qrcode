@@ -29,10 +29,12 @@ receives and must return. If it fails, the page asks staff to look the person up
 
 Signatures are ECDSA P-256 with SHA-256. A remittance ID is 10 random digits and 2 check digits.
 
-## Turning off the phone-tied key
+## The phone-tied key
 
-Set `tieToPhone: false` in `js/config.js`, then use "Clear everything and start again" on the
-start page. A backup QR code then restores an ID at once, but anyone holding a copy can pay with it.
+Each phone creates its own key pair and never gives out the private half. The government signs
+the public half into the ID, and the phone signs every payment, so a copied QR code can't be used
+to pay. On a new phone, the worker scans their backup QR code and takes a new selfie. Once the
+government approves, the remittance ID stays the same and the old phone stops working.
 
 ## Not for real use
 

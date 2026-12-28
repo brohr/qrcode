@@ -1,8 +1,8 @@
 // Settings for the whole demo.
 var CONFIG = {
-  // true: a remittance ID works only on the phone it was approved for, and each payment
-  // is signed by that phone. false: anyone holding the QR code can restore the ID at once
-  // and pay with it. Start the demo again after changing this.
+  // Part of the agreed workflow: an ID works only on the phone it was approved for, and
+  // that phone signs each payment. Keep this true. With false, any copy of the QR code can
+  // pay, which is only useful for showing why the key matters.
   tieToPhone: true,
 
   validYears: 2,             // how long an approved ID lasts
