@@ -1,0 +1,45 @@
+# Remittance ID demo
+
+A worker applies for a remittance ID, the government reviews and signs it, and a remitter
+checks that signature itself before taking a payment. Everything runs in one browser with
+invented people. There is no server, and nothing is a real government, SBI or Queen Bee service.
+
+## Who does what
+
+| Page | Stands in for | Code |
+| --- | --- | --- |
+| `worker.html` | The worker's app, on two pretend phones | `js/worker.js`, `js/phone-key.js` |
+| `government.html` | The government's review page | `js/government.js`, `js/government-inbox.js` |
+| `remitter.html` | SBI or Queen Bee | `js/remitter.js`, `js/remitter-service.js` |
+
+`js/credentials.js` holds the checks that both the app and the remitter run. Each party keeps
+its own data under its own name in browser storage, and only signed records pass between them.
+
+## Connecting real resident records
+
+Replace the body of `ResidentRecords.find()` in `js/residents.js`. The file describes what it
+receives and must return. If it fails, the page asks staff to look the person up by hand.
+
+## What is signed
+
+- **By the government:** remittance ID, name, expiry date, a serial number for cancelling, and
+  the phone's public key. Not the passport or OWIC number.
+- **By the phone:** amount, recipient, the ID's serial number and the remitter's one-time number.
+- **Also by the government:** the list of cancelled serial numbers, and any replacement key.
+
+Signatures are ECDSA P-256 with SHA-256. A remittance ID is 10 random digits and 2 check digits.
+
+## Turning off the phone-tied key
+
+Set `tieToPhone: false` in `js/config.js`, then use "Clear everything and start again" on the
+start page. A backup QR code then restores an ID at once, but anyone holding a copy can pay with it.
+
+## Not for real use
+
+- `js/government-demo-signing-keys.js` is a published, throwaway private key. A real key must be
+  created and held by the government.
+- A real version needs servers, staff sign-in, encrypted storage for selfies, an audit log, and
+  attempt limits per person as well as per phone. Here, limits live in the browser and can be cleared.
+- Here the app and the remitter fetch the cancelled list whenever they are used. The plan is daily,
+  so a cancelled ID could keep working for up to a day. A real remitter also needs a rule for how
+  old a list may be before it stops taking payments.
