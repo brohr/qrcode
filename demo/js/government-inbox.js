@@ -6,7 +6,7 @@ var GovernmentInbox = (function () {
   function save(list) { Store.set('government.requests', list); }
   function isOnline() { return !Store.get('government.offline', false); }
 
-  // request: { phoneKey, phoneId, kind: 'new' | 'move', details, oldId, selfie, moreInfo }
+  // request: { phoneKey, phoneKeyMethod, phoneId, kind: 'new' | 'move', details, oldId, selfie, moreInfo }
   // Pass the id of a returned request to correct it.
   function submit(request, id) {
     if (!isOnline()) throw new Error('offline');

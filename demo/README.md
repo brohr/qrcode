@@ -23,11 +23,17 @@ receives and must return. If it fails, the page asks staff to look the person up
 ## What is signed
 
 - **By the government:** remittance ID, name, expiry date, a serial number for cancelling, and
-  the phone's public key. Not the passport or OWIC number.
+  the phone's public key with its signing method. Not the passport or OWIC number.
 - **By the phone:** amount, recipient, the ID's serial number and the remitter's one-time number.
 - **Also by the government:** the list of cancelled serial numbers, and any replacement key.
 
-Signatures are ECDSA P-256 with SHA-256. A remittance ID is 10 random digits and 2 check digits.
+Every signed record carries a `method` label, inside the signed part. The only method today is
+`ECDSA-P256-SHA256`. The checker keeps its own list of accepted methods (`METHODS` in
+`js/credentials.js`) and knows which method each key is for, so a forged label is refused instead
+of choosing a weaker check. That list is also where a post-quantum method would be added later.
+A new method may need more than a label: larger keys and signatures might not fit in a QR code.
+
+A remittance ID is 10 random digits and 2 check digits.
 
 ## The phone-tied key
 

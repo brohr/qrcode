@@ -158,7 +158,7 @@
     try {
       var id = GovernmentInbox.submit({
         kind: kind, phoneId: phoneId(), phoneKey: await phoneKeyText(),
-        details: draft.details, oldId: kind === 'move' ? restored || draft.oldId : null,
+        phoneKeyMethod: Credentials.CURRENT_METHOD, details: draft.details, oldId: kind === 'move' ? restored || draft.oldId : null,
         selfie: draft.selfie, moreInfo: draft.moreInfo || ''
       }, Store.get(key('request'), null));
       Store.set(key('request'), id);

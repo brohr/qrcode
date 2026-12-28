@@ -3,10 +3,24 @@
 //
 // A signed record is "<data>.<signature>": base64url JSON, then a base64url ECDSA P-256
 // signature (SHA-256, 64-byte r||s form) over the exact characters of <data>.
+//
+// <data> names its signing method, so the label is covered by the signature. The label never
+// decides how a record is checked: each key is listed with the one method it is used with, and
+// that method must be in METHODS below. To move to another method, for example a post-quantum
+// one, add it to METHODS, publish a government key that uses it, and later remove the old one.
 var Credentials = (function () {
   'use strict';
-  var ECDSA = { name: 'ECDSA', namedCurve: 'P-256' };
-  var SIGN = { name: 'ECDSA', hash: 'SHA-256' };
+  // The only signing methods this software accepts.
+  var METHODS = {
+    'ECDSA-P256-SHA256': {
+      title: 'ECDSA P-256',
+      key: { name: 'ECDSA', namedCurve: 'P-256' },
+      sign: { name: 'ECDSA', hash: 'SHA-256' }
+    }
+  };
+  var CURRENT_METHOD = 'ECDSA-P256-SHA256'; // used for new signatures and new phone keys
+  function method(name) { return Object.prototype.hasOwnProperty.call(METHODS, name) ? METHODS[name] : null; }
+
   var utf8 = function (text) { return new TextEncoder().encode(text); };
 
   function toBase64Url(bytes) {
@@ -28,29 +42,33 @@ var Credentials = (function () {
     } catch (e) { return null; }
   }
   async function sign(data, privateKey) {
-    var body = encode(data);
-    return body + '.' + toBase64Url(await crypto.subtle.sign(SIGN, privateKey, utf8(body)));
+    var body = encode(Object.assign({}, data, { method: CURRENT_METHOD }));
+    return body + '.' + toBase64Url(await crypto.subtle.sign(METHODS[CURRENT_METHOD].sign, privateKey, utf8(body)));
   }
-  // Returns the contents if the signature is valid, otherwise null.
-  async function open(token, publicKey) {
+  // `key` is { method, format, value }: the public key and the method it is trusted for.
+  // Returns the contents if the label names that method and the signature is valid, else null.
+  async function open(token, key) {
     try {
+      var how = method(key.method);
+      if (!how || (read(token) || {}).method !== key.method) return null;
+      var publicKey = await crypto.subtle.importKey(key.format, key.value, how.key, false, ['verify']);
       var parts = String(token).split('.');
       if (parts.length !== 2) return null;
-      var ok = await crypto.subtle.verify(SIGN, publicKey, fromBase64Url(parts[1]), utf8(parts[0]));
+      var ok = await crypto.subtle.verify(how.sign, publicKey, fromBase64Url(parts[1]), utf8(parts[0]));
       return ok ? read(token) : null;
     } catch (e) { return null; }
   }
 
-  function importPublicJwk(jwk) { return crypto.subtle.importKey('jwk', jwk, ECDSA, true, ['verify']); }
-  function importPrivateJwk(jwk) { return crypto.subtle.importKey('jwk', jwk, ECDSA, false, ['sign']); }
-  function importPhoneKey(text) { return crypto.subtle.importKey('raw', fromBase64Url(text), ECDSA, true, ['verify']); }
+  function newKeyPair() { return crypto.subtle.generateKey(METHODS[CURRENT_METHOD].key, false, ['sign', 'verify']); }
+  function importPrivateJwk(jwk) { return crypto.subtle.importKey('jwk', jwk, METHODS[CURRENT_METHOD].key, false, ['sign']); }
   async function exportPhoneKey(publicKey) { return toBase64Url(await crypto.subtle.exportKey('raw', publicKey)); }
 
-  // Opens a record signed by the government. `keys` maps key names to public JWKs.
+  // Opens a record signed by the government. `keys` maps key names to { method, publicKey }.
   async function openGovernment(token, type, keys) {
     var claimed = read(token);
     if (!claimed || claimed.type !== type || !Object.prototype.hasOwnProperty.call(keys, claimed.key)) return null;
-    return open(token, await importPublicJwk(keys[claimed.key]));
+    var key = keys[claimed.key];
+    return open(token, { method: key.method, format: 'jwk', value: key.publicKey });
   }
 
   // Remittance IDs are 10 random digits plus 2 check digits (ISO 7064 MOD 97-10),
@@ -84,7 +102,7 @@ var Credentials = (function () {
   async function trustedKeys(downloads) {
     var keys = Object.assign({}, GOVERNMENT_PUBLIC_KEYS);
     var notice = downloads.keyNotice && await openGovernment(downloads.keyNotice, 'new-key', GOVERNMENT_PUBLIC_KEYS);
-    if (notice) keys[notice.newKey] = notice.publicKey;
+    if (notice) keys[notice.newKey] = { method: notice.newKeyMethod, publicKey: notice.publicKey };
     return keys;
   }
 
@@ -92,10 +110,13 @@ var Credentials = (function () {
   // so nothing in an unsigned ID is reported as if it were true.
   async function checkId(token, downloads) {
     var id = token && await openGovernment(token, 'remittance-id', await trustedKeys(downloads));
+    var claimedMethod = (read(token) || {}).method;
     var checks = [{
       id: 'signature', ok: Boolean(id && isRemittanceId(id.remittanceId)),
-      label: 'The Myanmar government signed this ID',
-      problem: 'This ID was not signed by the Myanmar government.'
+      label: 'The Myanmar government signed this ID' + (id ? ' (' + METHODS[id.method].title + ')' : ''),
+      problem: claimedMethod && !method(claimedMethod)
+        ? 'This ID is labelled with a signing method we do not accept.'
+        : 'This ID was not signed by the Myanmar government.'
     }];
     if (!checks[0].ok) return { ok: false, id: null, checks: checks };
     var list = downloads.list ? read(downloads.list) : { cancelled: [] };
@@ -114,7 +135,8 @@ var Credentials = (function () {
   async function checkPayment(paymentToken, id) {
     var details;
     if (CONFIG.tieToPhone) {
-      try { details = id.phoneKey && await open(paymentToken, await importPhoneKey(id.phoneKey)); } catch (e) { details = null; }
+      details = id.phoneKey ? await open(paymentToken,
+        { method: id.phoneKeyMethod, format: 'raw', value: fromBase64Url(id.phoneKey) }) : null;
     } else {
       details = read(paymentToken);
     }
@@ -134,7 +156,7 @@ var Credentials = (function () {
   }
 
   return {
-    encode: encode, read: read, sign: sign, openGovernment: openGovernment, randomId: randomId,
+    CURRENT_METHOD: CURRENT_METHOD, newKeyPair: newKeyPair, encode: encode, read: read, sign: sign, openGovernment: openGovernment, randomId: randomId,
     importPrivateJwk: importPrivateJwk, exportPhoneKey: exportPhoneKey,
     newRemittanceId: newRemittanceId, isRemittanceId: isRemittanceId, formatId: formatId,
     acceptDownloads: acceptDownloads, trustedKeys: trustedKeys, checkId: checkId, checkPayment: checkPayment

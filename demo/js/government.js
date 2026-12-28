@@ -37,7 +37,8 @@
     return { kty: k.kty, crv: k.crv, x: k.x, y: k.y };
   }
   function publicKeys() {
-    return { 'demo-key-1': publicJwk('demo-key-1'), 'demo-key-2': publicJwk('demo-key-2') };
+    return Object.assign({}, GOVERNMENT_PUBLIC_KEYS,
+      { 'demo-key-2': { method: Credentials.CURRENT_METHOD, publicKey: publicJwk('demo-key-2') } });
   }
 
   // Finds who a request is about, and says what matches.
@@ -76,7 +77,7 @@
       expires.setUTCFullYear(expires.getUTCFullYear() + CONFIG.validYears);
       var data = { type: 'remittance-id', remittanceId: id, serial: Credentials.randomId(8),
         name: person.name, expires: expires.toISOString().slice(0, 10) };
-      if (CONFIG.tieToPhone) data.phoneKey = request.phoneKey;
+      if (CONFIG.tieToPhone) Object.assign(data, { phoneKey: request.phoneKey, phoneKeyMethod: request.phoneKeyMethod });
       var token = await signRecord(data);
 
       if (!entry) { entry = { remittanceId: id }; issued.push(entry); }
@@ -255,7 +256,8 @@
         h('p', {}, replaced ? 'New IDs are signed with the replacement key. IDs signed with the first key still work.'
           : 'Switch to a replacement key. The app and the remitter accept it because the first key signs for it.'),
         button(replaced ? 'Replacement key in use' : 'Switch to replacement key', async function () {
-          var notice = await signRecord({ type: 'new-key', newKey: 'demo-key-2', publicKey: publicJwk('demo-key-2') });
+          var notice = await signRecord({ type: 'new-key', newKey: 'demo-key-2',
+            newKeyMethod: Credentials.CURRENT_METHOD, publicKey: publicJwk('demo-key-2') });
           Store.set('government.published', Object.assign(Store.get('government.published', {}), { keyNotice: notice }));
           Store.set('government.key', 'demo-key-2');
           await publishCancelled(null);

@@ -21,7 +21,7 @@ var PhoneKey = (function () {
   async function get(phone) {
     var pair = await run('readonly', function (s) { return s.get(phone); });
     if (pair) return pair;
-    pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+    pair = await Credentials.newKeyPair();
     await run('readwrite', function (s) { return s.put(pair, phone); });
     return pair;
   }

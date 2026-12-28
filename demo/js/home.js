@@ -5,11 +5,14 @@
 
   // An invented worker with an ID signed by the throwaway demo key, separate from your own.
   async function sampleWorker(expires, signingKey) {
-    var keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+    var keys = await Credentials.newKeyPair();
     var signer = signingKey || await Credentials.importPrivateJwk(DEMO_SIGNING_KEYS['demo-key-1']);
     var data = { type: 'remittance-id', key: 'demo-key-1', remittanceId: Credentials.newRemittanceId(),
       serial: Credentials.randomId(8), name: 'SAMPLE KYAW KYAW', expires: expires };
-    if (CONFIG.tieToPhone) data.phoneKey = await Credentials.exportPhoneKey(keys.publicKey);
+    if (CONFIG.tieToPhone) {
+      data.phoneKey = await Credentials.exportPhoneKey(keys.publicKey);
+      data.phoneKeyMethod = Credentials.CURRENT_METHOD;
+    }
     return { keys: keys, serial: data.serial, id: await Credentials.sign(data, signer) };
   }
   async function payment(worker, phoneKeys) {
@@ -21,9 +24,14 @@
 
   var CHEATS = [
     ['Use an ID the government never signed', async function () {
-      var fake = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+      var fake = await Credentials.newKeyPair();
       var w = await sampleWorker(year(2), fake.privateKey);
       return { id: w.id, payment: await payment(w) };
+    }],
+    ['Relabel an ID so its signature is not checked', async function () {
+      var w = await sampleWorker(year(2));
+      var relabelled = Object.assign(Credentials.read(w.id), { method: 'none' });
+      return { id: Credentials.encode(relabelled) + '.', payment: await payment(w) };
     }],
     CONFIG.tieToPhone && ['Pay with a stolen QR code from another phone', async function () {
       var w = await sampleWorker(year(2));
